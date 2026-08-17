@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>TaskFlow - Comments</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+        }
+
+        nav {
+            margin-bottom: 30px;
+            padding: 15px;
+            background: #f2f2f2;
+        }
+
+        nav a {
+            margin-right: 20px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        input,
+        textarea {
+            width: 350px;
+            padding: 10px;
+            margin: 8px 0;
+        }
+
+        button {
+            padding: 10px 18px;
+            margin: 5px;
+            cursor: pointer;
+        }
+
+        .comment {
+            border: 1px solid #ccc;
+            padding: 15px;
+            margin-top: 15px;
+            width: 400px;
+        }
+
+        #message {
+            margin-top: 15px;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<h1>TaskFlow</h1>
+
+<nav>
+
+    <a href="/project.html">
+        Projects
+    </a>
+
+    <a href="/task.html">
+        Tasks
+    </a>
+
+    <a href="/comment.html">
+        Comments
+    </a>
+
+    <a href="/login.html">
+        Login
+    </a>
+
+</nav>
+
+
+<h2>Add Comment</h2>
+
+<textarea
+    id="text"
+    placeholder="Write your comment"
+></textarea>
+
+<br>
+
+<input
+    type="number"
+    id="taskId"
+    placeholder="Task ID"
+>
+
+<br>
+
+<input
+    type="text"
+    id="username"
+    placeholder="Username"
+    value="testuser"
+>
+
+<br>
+
+<button onclick="addComment()">
+    Add Comment
+</button>
+
+<p id="message"></p>
+
+
+<hr>
+
+
+<h2>Comments</h2>
+
+<input
+    type="number"
+    id="searchTaskId"
+    placeholder="Enter Task ID"
+>
+
+<button onclick="loadComments()">
+    Load Comments
+</button>
+
+<div id="comments"></div>
+
+
+<script>
+
+
+function getTaskIdFromUrl() {
+
+    const params =
+        new URLSearchParams(window.location.search);
+
+    return params.get("taskId");
+}
+
+
+function setTaskId() {
+
+    const taskId =
+        getTaskIdFromUrl();
+
+    if (taskId) {
+
+        document.getElementById("taskId").value =
+            taskId;
+
+        document.getElementById("searchTaskId").value =
+            taskId;
+
+        loadComments();
+    }
+}
+
+
+async function addComment() {
+
+    const text =
+        document.getElementById("text").value;
+
+    const taskId =
+        Number(
+            document.getElementById("taskId").value
+        );
+
+    const username =
+        document.getElementById("username").value;
+
+
+    if (!text || !taskId || !username) {
+
+        document.getElementById("message").textContent =
+            "Please fill all fields.";
+
+        return;
+    }
+
+
+    const response =
+        await fetch("/comments", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+
+                text: text,
+
+                taskId: taskId,
+
+                username: username
+
+            })
+
+        });
+
+
+    const message =
+        document.getElementById("message");
+
+
+    if (response.ok) {
+
+        message.textContent =
+            "Comment added successfully!";
+
+        document.getElementById("text").value = "";
+
+        loadComments();
+
+    } else {
+
+        message.textContent =
+            "Comment failed. Check Task ID and username.";
+
+    }
+
+}
+
+
+async function loadComments() {
+
+    const taskId =
+        document.getElementById("searchTaskId").value;
+
+
+    if (!taskId) {
+
+        return;
+    }
+
+
+    const response =
+        await fetch("/comments/task/" + taskId);
+
+
+    const container =
+        document.getElementById("comments");
+
+
+    container.innerHTML = "";
+
+
+    if (!response.ok) {
+
+        container.innerHTML =
+            "<p>Could not load comments.</p>";
+
+        return;
+    }
+
+
+    const comments =
+        await response.json();
+
+
+    if (comments.length === 0) {
+
+        container.innerHTML =
+            "<p>No comments found.</p>";
+
+        return;
+    }
+
+
+    comments.forEach(comment => {
+
+        const div =
+            document.createElement("div");
+
+
+        div.className =
+            "comment";
+
+
+        div.innerHTML = `
+
+            <p>
+                ${comment.text}
+            </p>
+
+            <p>
+                User:
+                ${
+                    comment.user
+                        ? comment.user.username
+                        : "Unknown"
+                }
+            </p>
+
+        `;
+
+
+        container.appendChild(div);
+
+    });
+
+}
+
+
+setTaskId();
+
+</script>
+
+</body>
+
+</html>

@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>TaskFlow - Projects</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+        }
+
+        nav {
+            margin-bottom: 30px;
+            padding: 15px;
+            background: #f2f2f2;
+        }
+
+        nav a {
+            margin-right: 20px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        input,
+        textarea {
+            width: 300px;
+            padding: 10px;
+            margin: 8px 0;
+        }
+
+        button {
+            padding: 10px 18px;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+
+        .project {
+            border: 1px solid #ccc;
+            padding: 15px;
+            margin-top: 15px;
+            width: 350px;
+        }
+
+        #message {
+            margin-top: 15px;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<h1>TaskFlow</h1>
+
+<nav>
+
+    <a href="/project.html">
+        Projects
+    </a>
+
+    <a href="/task.html">
+        Tasks
+    </a>
+
+    <a href="/comment.html">
+        Comments
+    </a>
+
+    <a href="/login.html">
+        Login
+    </a>
+
+</nav>
+
+
+<h2>Create Project</h2>
+
+<input
+    type="text"
+    id="name"
+    placeholder="Project name"
+>
+
+<br>
+
+<textarea
+    id="description"
+    placeholder="Project description"
+></textarea>
+
+<br>
+
+<input
+    type="text"
+    id="username"
+    placeholder="Owner username"
+    value="testuser"
+>
+
+<br>
+
+<button onclick="createProject()">
+    Create Project
+</button>
+
+<p id="message"></p>
+
+
+<hr>
+
+
+<h2>Projects</h2>
+
+<div id="projects"></div>
+
+
+<script>
+
+async function createProject() {
+
+    const name =
+        document.getElementById("name").value;
+
+    const description =
+        document.getElementById("description").value;
+
+    const username =
+        document.getElementById("username").value;
+
+
+    if (!name || !description || !username) {
+
+        document.getElementById("message").textContent =
+            "Please fill all fields.";
+
+        return;
+    }
+
+
+    const response = await fetch("/projects", {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+
+            name: name,
+
+            description: description,
+
+            username: username
+
+        })
+
+    });
+
+
+    const message =
+        document.getElementById("message");
+
+
+    if (response.ok) {
+
+        message.textContent =
+            "Project created successfully!";
+
+        document.getElementById("name").value = "";
+
+        document.getElementById("description").value = "";
+
+        loadProjects();
+
+    } else {
+
+        message.textContent =
+            "Project creation failed.";
+
+    }
+
+}
+
+
+async function loadProjects() {
+
+    const response =
+        await fetch("/projects");
+
+
+    if (!response.ok) {
+
+        document.getElementById("projects").innerHTML =
+            "<p>Could not load projects.</p>";
+
+        return;
+    }
+
+
+    const projects =
+        await response.json();
+
+
+    const container =
+        document.getElementById("projects");
+
+
+    container.innerHTML = "";
+
+
+    if (projects.length === 0) {
+
+        container.innerHTML =
+            "<p>No projects created yet.</p>";
+
+        return;
+    }
+
+
+    projects.forEach(project => {
+
+        const div =
+            document.createElement("div");
+
+
+        div.className =
+            "project";
+
+
+        div.innerHTML = `
+
+            <h3>${project.name}</h3>
+
+            <p>
+                <strong>Project ID:</strong>
+                ${project.id}
+            </p>
+
+            <p>
+                ${project.description}
+            </p>
+
+            <p>
+                Owner:
+                ${project.owner.username}
+            </p>
+
+            <button
+                onclick="openTasks(${project.id})">
+                View Tasks
+            </button>
+
+            <br>
+
+            <button
+                onclick="deleteProject(${project.id})">
+                Delete
+            </button>
+
+        `;
+
+
+        container.appendChild(div);
+
+    });
+
+}
+
+
+function openTasks(projectId) {
+
+    window.location.href =
+        "/task.html?projectId=" + projectId;
+
+}
+
+
+async function deleteProject(id) {
+
+    const response =
+        await fetch("/projects/" + id, {
+
+            method: "DELETE"
+
+        });
+
+
+    if (response.ok) {
+
+        loadProjects();
+
+    }
+
+}
+
+
+loadProjects();
+
+</script>
+
+</body>
+
+</html>

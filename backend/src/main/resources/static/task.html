@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>TaskFlow - Tasks</title>
+
+    <style>
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+        }
+
+        nav {
+            margin-bottom: 30px;
+            padding: 15px;
+            background: #f2f2f2;
+        }
+
+        nav a {
+            margin-right: 20px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        input,
+        textarea {
+            width: 300px;
+            padding: 10px;
+            margin: 8px 0;
+        }
+
+        button {
+            padding: 10px 18px;
+            margin: 5px;
+            cursor: pointer;
+        }
+
+        .task {
+            border: 1px solid #ccc;
+            padding: 15px;
+            margin-top: 15px;
+            width: 400px;
+        }
+
+        #message {
+            margin-top: 15px;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<h1>TaskFlow</h1>
+
+<nav>
+
+    <a href="/project.html">
+        Projects
+    </a>
+
+    <a href="/task.html">
+        Tasks
+    </a>
+
+    <a href="/comment.html">
+        Comments
+    </a>
+
+    <a href="/login.html">
+        Login
+    </a>
+
+</nav>
+
+
+<h2>Create Task</h2>
+
+<input
+    type="text"
+    id="title"
+    placeholder="Task title"
+>
+
+<br>
+
+<textarea
+    id="description"
+    placeholder="Task description"
+></textarea>
+
+<br>
+
+<input
+    type="number"
+    id="projectId"
+    placeholder="Project ID"
+>
+
+<br>
+
+<input
+    type="text"
+    id="username"
+    placeholder="Assign to username"
+    value="testuser"
+>
+
+<br>
+
+<button onclick="createTask()">
+    Create Task
+</button>
+
+<p id="message"></p>
+
+
+<hr>
+
+
+<h2>Tasks</h2>
+
+<input
+    type="number"
+    id="searchProjectId"
+    placeholder="Enter Project ID"
+>
+
+<button onclick="loadTasks()">
+    Load Tasks
+</button>
+
+<div id="tasks"></div>
+
+
+<script>
+
+function getProjectIdFromUrl() {
+
+    const params =
+        new URLSearchParams(window.location.search);
+
+    return params.get("projectId");
+}
+
+
+function setProjectId() {
+
+    const projectId =
+        getProjectIdFromUrl();
+
+    if (projectId) {
+
+        document.getElementById("projectId").value =
+            projectId;
+
+        document.getElementById("searchProjectId").value =
+            projectId;
+
+        loadTasks();
+    }
+}
+
+
+async function createTask() {
+
+    const title =
+        document.getElementById("title").value;
+
+    const description =
+        document.getElementById("description").value;
+
+    const projectId =
+        Number(
+            document.getElementById("projectId").value
+        );
+
+    const username =
+        document.getElementById("username").value;
+
+
+    if (!title || !description || !projectId || !username) {
+
+        document.getElementById("message").textContent =
+            "Please fill all fields.";
+
+        return;
+    }
+
+
+    const response =
+        await fetch("/tasks", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+
+                title: title,
+
+                description: description,
+
+                projectId: projectId,
+
+                username: username
+
+            })
+
+        });
+
+
+    const message =
+        document.getElementById("message");
+
+
+    if (response.ok) {
+
+        message.textContent =
+            "Task created successfully!";
+
+        document.getElementById("title").value = "";
+
+        document.getElementById("description").value = "";
+
+        loadTasks();
+
+    } else {
+
+        message.textContent =
+            "Task creation failed. Check Project ID and username.";
+
+    }
+
+}
+
+
+async function loadTasks() {
+
+    const projectId =
+        document.getElementById("searchProjectId").value;
+
+
+    if (!projectId) {
+
+        return;
+    }
+
+
+    const response =
+        await fetch("/tasks/project/" + projectId);
+
+
+    const container =
+        document.getElementById("tasks");
+
+
+    container.innerHTML = "";
+
+
+    if (!response.ok) {
+
+        container.innerHTML =
+            "<p>Could not load tasks.</p>";
+
+        return;
+    }
+
+
+    const tasks =
+        await response.json();
+
+
+    if (tasks.length === 0) {
+
+        container.innerHTML =
+            "<p>No tasks found.</p>";
+
+        return;
+    }
+
+
+    tasks.forEach(task => {
+
+        const div =
+            document.createElement("div");
+
+
+        div.className =
+            "task";
+
+
+        div.innerHTML = `
+
+            <h3>${task.title}</h3>
+
+            <p>
+                ${task.description}
+            </p>
+
+            <p>
+                Completed:
+                ${task.completed}
+            </p>
+
+            <p>
+                Assigned to:
+                ${
+                    task.assignedTo
+                        ? task.assignedTo.username
+                        : "Not assigned"
+                }
+            </p>
+
+            ${
+                task.completed
+                    ? "<p>✅ Task completed</p>"
+                    : `
+                        <button
+                            onclick="completeTask(${task.id})">
+                            Mark Complete
+                        </button>
+                    `
+            }
+
+            <button
+                onclick="deleteTask(${task.id})">
+                Delete
+            </button>
+
+        `;
+
+
+        container.appendChild(div);
+
+    });
+
+}
+
+
+async function completeTask(id) {
+
+    const response =
+        await fetch("/tasks/" + id, {
+
+            method: "PUT",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                completed: true
+            })
+
+        });
+
+
+    if (response.ok) {
+
+        loadTasks();
+
+    }
+
+}
+
+
+async function deleteTask(id) {
+
+    const response =
+        await fetch("/tasks/" + id, {
+
+            method: "DELETE"
+
+        });
+
+
+    if (response.ok) {
+
+        loadTasks();
+
+    }
+
+}
+
+
+setProjectId();
+
+</script>
+
+</body>
+
+</html>
